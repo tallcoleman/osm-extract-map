@@ -1,4 +1,4 @@
-// Entry point for `npm run update-data`. All logic lives in tested modules.
+// Entry point for `npm run update-data` (`node updater/cli.ts` in the container). All logic lives in tested modules.
 
 import { ArgsError, parseUpdateArgs, USAGE } from "./args.ts";
 import {
