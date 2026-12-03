@@ -377,7 +377,7 @@ MapLibre's attribution control collects the `attribution` strings from every loa
 ### `updater` container
 
 - `node:22-alpine` plus `supercronic`, with dependencies installed via `npm ci`.
-- `CRON_SCHEDULE` env var (default weekly, e.g. `0 3 * * 1`). The scheduled job runs `npm run update-data`, which fetches Geofabrik only.
+- `CRON_SCHEDULE` env var (default weekly, e.g. `0 3 * * 1`). The scheduled job runs `node updater/cli.ts` (what `npm run update-data` runs), which fetches Geofabrik only.
 - On start: if `current` doesn't exist, run once immediately (Geofabrik only) so a fresh deploy isn't empty. OSM-FR appears after the first manual OSM-FR run.
 - The data volume and the cache volume are mounted read-write.
 - Runs as the image's non-root `node` user; both volumes are owned by it.
@@ -387,14 +387,14 @@ MapLibre's attribution control collects the `attribution` strings from every loa
 
 - Pin base images (`node`, `nginx`) by digest, with the tag kept alongside in a comment for readability. Update them deliberately.
 - Download `supercronic` from a pinned release and check it against the SHA1 checksum published with that release (and the SHA-256 GitHub records for the asset). The build fails on a mismatch.
-- The updater's runtime stage installs with `npm ci --omit=dev`, so test and build tools never ship in the image. Every `npm ci` uses `--ignore-scripts`.
+- The updater's runtime stage installs with `npm ci --omit=dev`, so test and build tools never ship in the image. Every `npm ci` uses `--ignore-scripts`. The runtime stage then removes npm, npx, corepack and Yarn, which it doesn't use, so their bundled dependencies don't ship; commands in the container call `node` directly.
 - The shared `test` stage is never the final stage of either Dockerfile.
 - Commit `package-lock.json` and review its diff when dependencies change.
 
 ### Manual update
 
-- Geofabrik: `docker compose exec updater npm run update-data`.
-- OSM-FR: `docker compose exec updater npm run update-data -- --providers osmfr`. It takes about 1.5 hours, so run it in a terminal that stays open, or detached with its output sent to the container logs: `docker compose exec -d updater sh -c 'npm run update-data -- --providers osmfr > /proc/1/fd/1 2>&1'`.
+- Geofabrik: `docker compose exec updater node updater/cli.ts`.
+- OSM-FR: `docker compose exec updater node updater/cli.ts --providers osmfr`. It takes about 1.5 hours, so run it in a terminal that stays open, or detached with its output sent to the container logs: `docker compose exec -d updater sh -c 'node updater/cli.ts --providers osmfr > /proc/1/fd/1 2>&1'`.
 
 This is plain Docker; any host, including Coolify's terminal, can run it. A run that starts while another is in progress exits immediately (lock file on the data volume, built in phase 1).
 
@@ -709,8 +709,8 @@ Production steps:
   The externally checkable items were run with headless Chrome and curl (see below); the owner checked the real phone, VoiceOver and real-device performance items.
 - [x] OSM-FR in production, without a new crawl: the local HTTP cache was copied into the updater's cache volume and built with `--providers osmfr --offline` (0 requests, `fetchedAt` kept from the local crawl on 2026-11-06).
   Cache file names are hashes of the URL, so the files work anywhere.
-  Busybox `tar -k` stops at the first existing file instead of skipping it, so unpack to a temporary directory and `cp -n` from there: `tar -C .cache/http -czf - . | ssh <server> 'docker exec -i <container> sh -c "rm -rf /tmp/cache-import && mkdir /tmp/cache-import && tar -xzf - -C /tmp/cache-import && cp -n /tmp/cache-import/* /cache/ && rm -rf /tmp/cache-import"'`, then `docker exec <container> npm run update-data -- --providers osmfr --offline`.
-  For a later online run: `docker compose exec -d updater sh -c 'npm run update-data -- --providers osmfr > /proc/1/fd/1 2>&1'` (the redirect puts the output in the container logs, where Coolify shows it; a plain `exec -d` discards it).
+  Busybox `tar -k` stops at the first existing file instead of skipping it, so unpack to a temporary directory and `cp -n` from there: `tar -C .cache/http -czf - . | ssh <server> 'docker exec -i <container> sh -c "rm -rf /tmp/cache-import && mkdir /tmp/cache-import && tar -xzf - -C /tmp/cache-import && cp -n /tmp/cache-import/* /cache/ && rm -rf /tmp/cache-import"'`, then `docker exec <container> node updater/cli.ts --providers osmfr --offline`.
+  For a later online run: `docker compose exec -d updater sh -c 'node updater/cli.ts --providers osmfr > /proc/1/fd/1 2>&1'` (the redirect puts the output in the container logs, where Coolify shows it; a plain `exec -d` discards it).
 - [ ] Confirm the first scheduled run (Monday 2026-11-09, 03:00 UTC) in the updater's logs and that its healthcheck stays healthy. The owner has a reminder set; nothing else blocks closing phase 4.
 
 Release checklist against production (2026-11-07, headless Chrome and curl):

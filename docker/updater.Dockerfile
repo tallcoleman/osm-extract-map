@@ -35,13 +35,16 @@ RUN set -eu; \
 
 FROM ${NODE_IMAGE}
 ENV NODE_ENV=production \
-    NPM_CONFIG_UPDATE_NOTIFIER=false \
     DATA_DIR=/data \
     CACHE_DIR=/cache \
     CRON_SCHEDULE="0 3 * * 1"
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund && npm cache clean --force
+# The runtime calls node directly, so drop the bundled package managers and their dependencies.
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund && npm cache clean --force \
+ && rm -rf /usr/local/lib/node_modules /opt/yarn-* /root/.npm \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+      /usr/local/bin/yarn /usr/local/bin/yarnpkg
 COPY shared ./shared
 COPY updater ./updater
 # Tests and one-off exploration scripts don't ship.
