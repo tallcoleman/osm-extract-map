@@ -385,7 +385,7 @@ MapLibre's attribution control collects the `attribution` strings from every loa
 
 ### Supply chain and image hardening (both images)
 
-- Pin base images (`node`, `nginx`) by digest, with the tag kept alongside in a comment for readability. Update them deliberately.
+- Pin base images (`node`, `nginx`) by digest, with the tag kept alongside in a comment for readability. Update them deliberately. Each final stage runs `apk upgrade`, so a rebuild picks up Alpine security fixes released after the pinned image was built.
 - Download `supercronic` from a pinned release and check it against the SHA1 checksum published with that release (and the SHA-256 GitHub records for the asset). The build fails on a mismatch.
 - The updater's runtime stage installs with `npm ci --omit=dev`, so test and build tools never ship in the image. Every `npm ci` uses `--ignore-scripts`. The runtime stage then removes npm, npx, corepack and Yarn, which it doesn't use, so their bundled dependencies don't ship; commands in the container call `node` directly.
 - The shared `test` stage is never the final stage of either Dockerfile.
@@ -678,7 +678,7 @@ Done. The site is live at https://extracts-map.tallcolemanprojects.ca/, deployed
 What's in:
 
 - `docker/web.Dockerfile` and `docker/updater.Dockerfile`, each starting with the same `deps` and `test` stages (`npm run check` and `npm run test:coverage`). BuildKit skips stages the final image doesn't use, so each final stage copies a marker file from `test`; without that the tests would silently not run. `npm ci --ignore-scripts` works everywhere (the only install script in the lock file is `fsevents`, macOS only), and the updater's runtime stage uses `--omit=dev` (its only runtime imports are `undici` and `polyclip-ts`), without tests or `updater/explore/`.
-- Base images pinned by digest: `node:22.23.4-alpine` and `nginx:1.30.6-alpine` (the stable line). supercronic v0.2.50 is checked against both the SHA1 in its release notes and the SHA-256 GitHub records for the asset, for amd64 and arm64; any other architecture fails the build.
+- Base images pinned by digest: `node:22.23.5-alpine` and `nginx:1.30.8-alpine` (the stable line), with `apk upgrade` in each final stage. supercronic v0.2.50 is checked against both the SHA1 in its release notes and the SHA-256 GitHub records for the asset, for amd64 and arm64; any other architecture fails the build.
 - `web`: nginx with the security headers in a snippet included by every location (a location's own `add_header` stops server-level ones being inherited), the cache rules, gzip, and `/data/` aliased read-only to `current/`. The entrypoint is installed in the nginx image's `/docker-entrypoint.d/` and warns in the log if `MAPTILER_KEY` is empty (the keyless fallback style is on a host the CSP blocks). `vite build` emits no `debug.html`, and the build fails if it ever does.
 - `updater`: runs as `node`. The entrypoint writes the crontab from `CRON_SCHEDULE`, checks it with `supercronic -test`, runs a Geofabrik update if `current` doesn't exist (a failure is logged and left to the schedule), then hands over to supercronic.
 - Volume ownership: both images create their mount points owned by uid 1000, so a new named volume is writable by the updater even if `web` mounts it first (checked by starting `web` alone on fresh volumes).

@@ -54,8 +54,8 @@ export function serveFixtureSite(root: string, onlyHost?: string): string[] {
     const host = rel[0]!;
     if (onlyHost !== undefined && host !== onlyHost) continue;
     let urlPath = `/${rel.slice(1).join("/")}`;
-    // OSM-FR listings are directory URLs; Geofabrik's index.html is a real page.
-    if (host !== "download.geofabrik.de" && urlPath.endsWith("/index.html")) urlPath = urlPath.slice(0, -"index.html".length);
+    // Listings and region pages are directory URLs.
+    if (urlPath.endsWith("/index.html")) urlPath = urlPath.slice(0, -"index.html".length);
     getMockAgent()
       .get(`https://${host}`)
       .intercept({ path: urlPath })

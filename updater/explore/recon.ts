@@ -11,7 +11,7 @@ import { HttpClient } from "../http.ts";
 
 const GEOFABRIK_INDEX = "https://download.geofabrik.de/index-v1.json";
 // One region page, to see whether its HTML lists sub-region sizes.
-const GEOFABRIK_SAMPLE_PAGE = "https://download.geofabrik.de/north-america/canada.html";
+const GEOFABRIK_SAMPLE_PAGE = "https://download.geofabrik.de/north-america/canada/";
 
 interface GeofabrikFeature {
   properties: {

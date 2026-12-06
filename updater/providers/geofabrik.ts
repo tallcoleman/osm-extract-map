@@ -1,5 +1,10 @@
 // Geofabrik: extracts and boundaries from index-v1.json, sizes from region pages.
 //
+// Since November 2026 every region has its own directory: the page is
+// /europe/france/alsace/ and the files sit inside it (alsace-latest.osm.pbf,
+// alsace.poly, updates/). Old flat URLs redirect, but to http://, which the
+// HTTP client refuses, so only the new layout is used.
+//
 // robots.txt disallows *.osm.pbf, state.txt and *updates*, so sizes come from
 // the HTML pages (allowed) and replication files are never fetched.
 
@@ -10,12 +15,14 @@ import { type ExtractDraft, type ProviderData, ProviderFormatError } from "./typ
 
 export const GEOFABRIK_INDEX_URL = "https://download.geofabrik.de/index-v1.json";
 /** Lists sizes for the top-level extracts. */
-export const GEOFABRIK_TOP_PAGE_URL = "https://download.geofabrik.de/index.html";
+export const GEOFABRIK_TOP_PAGE_URL = "https://download.geofabrik.de/";
 
 const PBF_SUFFIX = "-latest.osm.pbf";
 const SIZE_UNITS: Record<string, number> = { KB: 1024, MB: 1024 ** 2, GB: 1024 ** 3, TB: 1024 ** 4 };
 // A sub-region row: the .osm.pbf link cell, then a cell like "(1.2&nbsp;GB)".
-const SIZE_ROW = /<a href="([^"]+-latest\.osm\.pbf)">\[\.osm\.pbf\]<\/a><\/td>\s*<td[^>]*>\(([\d.]+)&nbsp;([KMGT]B)\)<\/td>/g;
+// The pages indent these over several lines.
+const SIZE_ROW =
+  /<a href="([^"]+-latest\.osm\.pbf)">\[\.osm\.pbf\]<\/a>\s*<\/td>\s*<td[^>]*>\s*\(([\d.]+)&nbsp;([KMGT]B)\)\s*<\/td>/g;
 
 export interface GeofabrikOptions {
   skipSizes?: boolean;
@@ -27,6 +34,7 @@ export interface IndexFeature {
   parent: string | null;
   name: string;
   pbf: string;
+  poly: string | null;
   updates: string | null;
   geometry: BoundaryGeometry;
 }
@@ -50,9 +58,10 @@ function parseIndex(text: string): IndexFeature[] {
     const geometry = (f as { geometry?: { type?: unknown; coordinates?: unknown } })?.geometry;
     const where = `Geofabrik feature ${i}${isString(props?.id) ? ` (${props.id})` : ""}`;
     if (!props || !isString(props.id) || !isString(props.name)) throw new ProviderFormatError(`${where} has no id or name`);
-    if (props.parent !== undefined && !isString(props.parent)) throw new ProviderFormatError(`${where} has a bad parent`);
+    if (props.parent != null && !isString(props.parent)) throw new ProviderFormatError(`${where} has a bad parent`);
     if (!urls || !isString(urls.pbf)) throw new ProviderFormatError(`${where} has no urls.pbf`);
-    if (urls.updates !== undefined && !isString(urls.updates)) throw new ProviderFormatError(`${where} has a bad urls.updates`);
+    if (urls.updates != null && !isString(urls.updates)) throw new ProviderFormatError(`${where} has a bad urls.updates`);
+    if (urls.poly != null && !isString(urls.poly)) throw new ProviderFormatError(`${where} has a bad urls.poly`);
     if (
       !geometry ||
       (geometry.type !== "Polygon" && geometry.type !== "MultiPolygon") ||
@@ -65,6 +74,7 @@ function parseIndex(text: string): IndexFeature[] {
       parent: props.parent ?? null,
       name: props.name,
       pbf: urls.pbf,
+      poly: urls.poly ?? null,
       updates: urls.updates ?? null,
       geometry: geometry as BoundaryGeometry,
     };
@@ -100,9 +110,16 @@ export function tidyIndex(features: IndexFeature[]): IndexFeature[] {
   });
 }
 
-/** The .pbf URL with "-latest.osm.pbf" replaced, or null if it doesn't end that way. */
-function sibling(pbf: string, suffix: string): string | null {
-  return pbf.endsWith(PBF_SUFFIX) ? pbf.slice(0, -PBF_SUFFIX.length) + suffix : null;
+/**
+ * The region's page: the directory holding its .pbf, as in
+ * ".../alsace/alsace-latest.osm.pbf" -> ".../alsace/". Null if the file isn't
+ * named after its directory, as an old flat URL (".../france/alsace-latest.osm.pbf") isn't.
+ */
+export function pageUrl(pbf: string): string | null {
+  const parts = pbf.split("/");
+  const file = parts.at(-1)!;
+  const dir = parts.at(-2);
+  return parts.length > 4 && file === `${dir}${PBF_SUFFIX}` ? pbf.slice(0, -file.length) : null;
 }
 
 async function fetchSizes(
@@ -148,7 +165,7 @@ export async function fetchGeofabrik(http: HttpClient, options: GeofabrikOptions
     const parents = new Set(features.map((f) => f.parent).filter((p) => p !== null));
     const pages = [
       GEOFABRIK_TOP_PAGE_URL,
-      ...features.filter((f) => parents.has(f.id)).flatMap((f) => sibling(f.pbf, ".html") ?? []),
+      ...features.filter((f) => parents.has(f.id)).flatMap((f) => pageUrl(f.pbf) ?? []),
     ];
     sizes = await fetchSizes(http, pages, logger);
   }
@@ -169,9 +186,9 @@ export async function fetchGeofabrik(http: HttpClient, options: GeofabrikOptions
       sizeBytes: size?.bytes ?? null,
       sizeCheckedAt: size?.checkedAt ?? null,
       urls: {
-        page: sibling(f.pbf, ".html"),
+        page: pageUrl(f.pbf),
         pbf: f.pbf,
-        poly: sibling(f.pbf, ".poly"),
+        poly: f.poly,
         replication: f.updates,
       },
       replication: {

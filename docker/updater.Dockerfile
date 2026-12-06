@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Base image pinned by digest; the tag is kept beside it for reading.
-ARG NODE_IMAGE=node:22.23.4-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+ARG NODE_IMAGE=node:22.23.5-alpine@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694
 
 FROM ${NODE_IMAGE} AS deps
 WORKDIR /app
@@ -40,8 +40,10 @@ ENV NODE_ENV=production \
     CRON_SCHEDULE="0 3 * * 1"
 WORKDIR /app
 COPY package.json package-lock.json ./
+# Alpine security fixes released after the pinned image was built are picked up at every build.
 # The runtime calls node directly, so drop the bundled package managers and their dependencies.
-RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund && npm cache clean --force \
+RUN apk upgrade --no-cache \
+ && npm ci --omit=dev --ignore-scripts --no-audit --no-fund && npm cache clean --force \
  && rm -rf /usr/local/lib/node_modules /opt/yarn-* /root/.npm \
       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
       /usr/local/bin/yarn /usr/local/bin/yarnpkg
