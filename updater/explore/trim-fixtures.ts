@@ -8,8 +8,9 @@ import path from "node:path";
 import { DEFAULT_CACHE_DIR, PROVIDER_HOSTS, USER_AGENT } from "../config.ts";
 import { HttpClient } from "../http.ts";
 
-// Covers: continents, a top-level non-continent with children (russia), a
-// top-level leaf (antarctica), and Canadian provinces at depth 2.
+// Covers: continents, a top-level non-continent with children (russia, with
+// kaliningrad two levels down), a top-level leaf (antarctica), and Canadian
+// provinces at depth 2.
 const GEOFABRIK_IDS = [
   "north-america",
   "canada",
@@ -17,6 +18,7 @@ const GEOFABRIK_IDS = [
   "quebec",
   "nunavut",
   "russia",
+  "northwestern-fed-district",
   "kaliningrad",
   "antarctica",
   "europe",
@@ -47,7 +49,7 @@ await writeFile(
 );
 await writeFile(
   "fixtures/geofabrik/canada.html",
-  await http.getText("https://download.geofabrik.de/north-america/canada.html"),
+  await http.getText("https://download.geofabrik.de/north-america/canada/"),
 );
 console.log(`Wrote ${features.length} Geofabrik features and canada.html`);
 
@@ -151,7 +153,7 @@ async function savePipeline(url: string, body: string) {
 // The other parent pages (north-america, europe, russia) are left out, so those
 // children get no size.
 await savePipeline("https://download.geofabrik.de/index-v1.json", JSON.stringify({ type: index.type, features }, null, 1) + "\n");
-for (const page of ["https://download.geofabrik.de/index.html", "https://download.geofabrik.de/north-america/canada.html"]) {
+for (const page of ["https://download.geofabrik.de/", "https://download.geofabrik.de/north-america/canada/"]) {
   await savePipeline(page, await http.getText(page));
 }
 

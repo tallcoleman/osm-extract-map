@@ -3,13 +3,14 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { makeClock, makeLogger, makeTempDir } from "../../test/helpers.ts";
 import { getMockAgent } from "../../test/mock-agent.ts";
 import { HttpClient, HttpError } from "../http.ts";
-import { fetchGeofabrik, type IndexFeature, parseSizePage, tidyIndex } from "./geofabrik.ts";
+import { fetchGeofabrik, type IndexFeature, pageUrl, parseSizePage, tidyIndex } from "./geofabrik.ts";
 import { ProviderFormatError } from "./types.ts";
 
 const ORIGIN = "https://download.geofabrik.de";
 const INDEX = readFileSync("fixtures/geofabrik/index-v1.json", "utf8");
 const CANADA = readFileSync("fixtures/geofabrik/canada.html", "utf8");
 const TOP = readFileSync("fixtures/pipeline/download.geofabrik.de/index.html", "utf8");
+const OLD_ROW = (unit: string) => `<a href="x-latest.osm.pbf">[.osm.pbf]</a></td><td>(2&nbsp;${unit})</td>`;
 
 let tmp: Awaited<ReturnType<typeof makeTempDir>>;
 beforeEach(async () => {
@@ -38,7 +39,12 @@ const pool = () => getMockAgent().get(ORIGIN);
 function feature(id: string, extra: Record<string, unknown> = {}, geometry: unknown = square) {
   return {
     type: "Feature",
-    properties: { id, name: id.toUpperCase(), urls: { pbf: `${ORIGIN}/${id}-latest.osm.pbf`, updates: `${ORIGIN}/${id}-updates` }, ...extra },
+    properties: {
+      id,
+      name: id.toUpperCase(),
+      urls: { pbf: `${ORIGIN}/${id}/${id}-latest.osm.pbf`, poly: `${ORIGIN}/${id}/${id}.poly`, updates: `${ORIGIN}/${id}/updates` },
+      ...extra,
+    },
     geometry,
   };
 }
@@ -47,28 +53,47 @@ const index = (...features: unknown[]) => JSON.stringify({ type: "FeatureCollect
 
 describe("parseSizePage", () => {
   it("reads sub-region sizes from a region page", () => {
-    const sizes = parseSizePage(CANADA, `${ORIGIN}/north-america/canada.html`);
+    const sizes = parseSizePage(CANADA, `${ORIGIN}/north-america/canada/`);
     expect(sizes.size).toBe(13);
-    expect(sizes.get(`${ORIGIN}/north-america/canada/alberta-latest.osm.pbf`)).toBe(335 * 1024 ** 2);
-    expect(sizes.get(`${ORIGIN}/north-america/canada/british-columbia-latest.osm.pbf`)).toBe(Math.round(1.2 * 1024 ** 3));
+    expect(sizes.get(`${ORIGIN}/north-america/canada/alberta/alberta-latest.osm.pbf`)).toBe(337 * 1024 ** 2);
+    expect(sizes.get(`${ORIGIN}/north-america/canada/british-columbia/british-columbia-latest.osm.pbf`)).toBe(
+      Math.round(1.2 * 1024 ** 3),
+    );
   });
 
-  it("reads top-level sizes from index.html, with ./ links", () => {
-    const sizes = parseSizePage(TOP, `${ORIGIN}/index.html`);
-    expect(sizes.get(`${ORIGIN}/antarctica-latest.osm.pbf`)).toBe(Math.round(31.6 * 1024 ** 2));
-    expect(sizes.get(`${ORIGIN}/europe-latest.osm.pbf`)).toBe(Math.round(33 * 1024 ** 3));
+  it("reads top-level sizes from the home page", () => {
+    const sizes = parseSizePage(TOP, `${ORIGIN}/`);
+    expect(sizes.get(`${ORIGIN}/antarctica/antarctica-latest.osm.pbf`)).toBe(Math.round(31.6 * 1024 ** 2));
+    expect(sizes.get(`${ORIGIN}/europe/europe-latest.osm.pbf`)).toBe(Math.round(33.2 * 1024 ** 3));
+  });
+
+  it("reads rows spread over several lines, and relative links", () => {
+    const html = `<td>\n   <a href="x/x-latest.osm.pbf">[.osm.pbf]</a>\n</td>\n<td style="a">\n   (2&nbsp;MB)\n</td>`;
+    expect(parseSizePage(html, `${ORIGIN}/a/`).get(`${ORIGIN}/a/x/x-latest.osm.pbf`)).toBe(2 * 1024 ** 2);
   });
 
   it.each([
     ["KB", 1024],
     ["TB", 1024 ** 4],
   ])("understands %s", (unit, factor) => {
-    const html = `<a href="x-latest.osm.pbf">[.osm.pbf]</a></td><td>(2&nbsp;${unit})</td>`;
-    expect(parseSizePage(html, `${ORIGIN}/a.html`).get(`${ORIGIN}/x-latest.osm.pbf`)).toBe(2 * factor);
+    expect(parseSizePage(OLD_ROW(unit), `${ORIGIN}/a.html`).get(`${ORIGIN}/x-latest.osm.pbf`)).toBe(2 * factor);
   });
 
   it("finds nothing in an unrelated page", () => {
     expect(parseSizePage("<html>hello</html>", `${ORIGIN}/a.html`).size).toBe(0);
+  });
+});
+
+describe("pageUrl", () => {
+  it.each([
+    [`${ORIGIN}/europe/europe-latest.osm.pbf`, `${ORIGIN}/europe/`],
+    [`${ORIGIN}/europe/france/alsace/alsace-latest.osm.pbf`, `${ORIGIN}/europe/france/alsace/`],
+    [`${ORIGIN}/north-america/us/alabama/alabama-latest.osm.pbf`, `${ORIGIN}/north-america/us/alabama/`],
+    [`${ORIGIN}/europe/france/alsace-latest.osm.pbf`, null],
+    [`${ORIGIN}/europe-latest.osm.pbf`, null],
+    [`${ORIGIN}/odd/odd.osm.pbf`, null],
+  ])("%s -> %s", (pbf, page) => {
+    expect(pageUrl(pbf)).toBe(page);
   });
 });
 
@@ -78,6 +103,7 @@ describe("tidyIndex", () => {
     parent,
     name,
     pbf: `${ORIGIN}/${id}-latest.osm.pbf`,
+    poly: null,
     updates: null,
     geometry: { type: "MultiPolygon", coordinates: [] },
   });
@@ -128,8 +154,8 @@ describe("fetchGeofabrik", () => {
     pool().intercept({ path: "/index-v1.json" }).reply(200, INDEX);
     const data = await fetchGeofabrik(http, { skipSizes: true, logger: makeLogger() });
 
-    expect(data.extracts).toHaveLength(10);
-    expect(data.geometries.size).toBe(10);
+    expect(data.extracts).toHaveLength(11);
+    expect(data.geometries.size).toBe(11);
     expect(data.fetchedAt).toBe("2026-11-06T12:00:00.000Z");
     const quebec = data.extracts.find((e) => e.id === "quebec")!;
     expect(quebec).toEqual({
@@ -141,10 +167,10 @@ describe("fetchGeofabrik", () => {
       sizeBytes: null,
       sizeCheckedAt: null,
       urls: {
-        page: `${ORIGIN}/north-america/canada/quebec.html`,
-        pbf: `${ORIGIN}/north-america/canada/quebec-latest.osm.pbf`,
-        poly: `${ORIGIN}/north-america/canada/quebec.poly`,
-        replication: `${ORIGIN}/north-america/canada/quebec-updates`,
+        page: `${ORIGIN}/north-america/canada/quebec/`,
+        pbf: `${ORIGIN}/north-america/canada/quebec/quebec-latest.osm.pbf`,
+        poly: `${ORIGIN}/north-america/canada/quebec/quebec.poly`,
+        replication: `${ORIGIN}/north-america/canada/quebec/updates`,
       },
       replication: { available: true, intervals: ["day"] },
     });
@@ -156,37 +182,52 @@ describe("fetchGeofabrik", () => {
     const { http, clock } = setup();
     const logger = makeLogger();
     pool().intercept({ path: "/index-v1.json" }).reply(200, INDEX);
-    pool().intercept({ path: "/index.html" }).reply(200, TOP);
-    pool().intercept({ path: "/north-america.html" }).reply(404, "");
-    pool().intercept({ path: "/north-america/canada.html" }).reply(() => {
+    pool().intercept({ path: "/" }).reply(200, TOP);
+    pool().intercept({ path: "/north-america/" }).reply(404, "");
+    pool().intercept({ path: "/north-america/canada/" }).reply(() => {
       clock.advance(1000);
       return { statusCode: 200, data: CANADA };
     });
-    pool().intercept({ path: "/russia.html" }).replyWithError(new Error("boom"));
-    pool().intercept({ path: "/europe.html" }).reply(200, "<html>new layout</html>");
+    pool().intercept({ path: "/russia/" }).replyWithError(new Error("boom"));
+    pool().intercept({ path: "/russia/northwestern-fed-district/" }).reply(404, "");
+    pool().intercept({ path: "/europe/" }).reply(200, "<html>new layout</html>");
 
     const data = await fetchGeofabrik(http, { logger });
     const size = (id: string) => data.extracts.find((e) => e.id === id)!;
 
-    expect(size("europe")).toMatchObject({ sizeBytes: Math.round(33 * 1024 ** 3), sizeCheckedAt: "2026-11-06T12:00:00.000Z" });
+    expect(size("europe")).toMatchObject({ sizeBytes: Math.round(33.2 * 1024 ** 3), sizeCheckedAt: "2026-11-06T12:00:00.000Z" });
     expect(size("quebec")).toMatchObject({ sizeBytes: Math.round(1.1 * 1024 ** 3), sizeCheckedAt: "2026-11-06T12:00:01.000Z" });
     expect(size("canada")).toMatchObject({ sizeBytes: null, sizeCheckedAt: null });
     expect(size("kaliningrad").sizeBytes).toBeNull();
-    expect(logger.find("no sizes from https://download.geofabrik.de/north-america.html (Expected 200, got 404")).toHaveLength(1);
-    expect(logger.find("no sizes from https://download.geofabrik.de/russia.html")).toHaveLength(1);
-    expect(logger.find("no sizes found in https://download.geofabrik.de/europe.html")).toHaveLength(1);
-    expect(logger.find("no size for 4 extracts: canada, russia, kaliningrad, monaco")).toHaveLength(1);
+    expect(logger.find("no sizes from https://download.geofabrik.de/north-america/ (Expected 200, got 404")).toHaveLength(1);
+    expect(logger.find("no sizes from https://download.geofabrik.de/russia/ (")).toHaveLength(1);
+    expect(logger.find("no sizes found in https://download.geofabrik.de/europe/")).toHaveLength(1);
+    expect(logger.find("no size for 5 extracts: canada, russia, northwestern-fed-district, kaliningrad, monaco")).toHaveLength(1);
   });
 
-  it("leaves page and .poly empty when the .pbf URL isn't -latest, and skips its size page", async () => {
+  it("leaves page and .poly empty when the index has an odd .pbf URL and no poly, and skips its size page", async () => {
     const { http } = setup();
     pool()
       .intercept({ path: "/index-v1.json" })
-      .reply(200, index(feature("odd", { urls: { pbf: `${ORIGIN}/odd.osm.pbf` } }), feature("kid", { parent: "odd" })));
-    pool().intercept({ path: "/index.html" }).reply(200, TOP);
+      .reply(200, index(feature("odd", { urls: { pbf: `${ORIGIN}/odd/odd.osm.pbf` } }), feature("kid", { parent: "odd" })));
+    pool().intercept({ path: "/" }).reply(200, TOP);
     const data = await fetchGeofabrik(http, { logger: makeLogger() });
-    expect(data.extracts[0]!.urls).toEqual({ page: null, pbf: `${ORIGIN}/odd.osm.pbf`, poly: null, replication: null });
+    expect(data.extracts[0]!.urls).toEqual({ page: null, pbf: `${ORIGIN}/odd/odd.osm.pbf`, poly: null, replication: null });
+    expect(data.extracts[1]!.urls).toEqual({
+      page: `${ORIGIN}/kid/`,
+      pbf: `${ORIGIN}/kid/kid-latest.osm.pbf`,
+      poly: `${ORIGIN}/kid/kid.poly`,
+      replication: `${ORIGIN}/kid/updates`,
+    });
     expect(data.extracts[0]!.replication).toEqual({ available: false, intervals: [] });
+  });
+
+  it("accepts a null parent and null URLs", async () => {
+    const { http } = setup();
+    const top = feature("top", { parent: null, urls: { pbf: `${ORIGIN}/top/top-latest.osm.pbf`, poly: null, updates: null } });
+    pool().intercept({ path: "/index-v1.json" }).reply(200, index(top));
+    const data = await fetchGeofabrik(http, { skipSizes: true, logger: makeLogger() });
+    expect(data.extracts[0]).toMatchObject({ parentKey: null, urls: { poly: null, replication: null } });
   });
 
   it.each([404, 503])("fails when the index returns %i", async (status) => {
@@ -207,6 +248,7 @@ describe("fetchGeofabrik", () => {
     ["no urls", index(feature("a", { urls: undefined })), /has no urls.pbf/],
     ["no pbf", index(feature("a", { urls: {} })), /has no urls.pbf/],
     ["a bad updates URL", index(feature("a", { urls: { pbf: "x", updates: 1 } })), /bad urls.updates/],
+    ["a bad poly URL", index(feature("a", { urls: { pbf: "x", poly: 1 } })), /bad urls.poly/],
     ["no geometry", index(feature("a", {}, null)), /no Polygon or MultiPolygon/],
     ["a Point geometry", index(feature("a", {}, { type: "Point", coordinates: [0, 0] })), /no Polygon/],
     ["geometry without coordinates", index(feature("a", {}, { type: "Polygon" })), /no Polygon/],

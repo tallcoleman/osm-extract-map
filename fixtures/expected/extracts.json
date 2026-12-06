@@ -8,10 +8,10 @@
     "sizeBytes": 33135002,
     "sizeCheckedAt": "2026-11-06T16:00:00.000Z",
     "urls": {
-      "page": "https://download.geofabrik.de/antarctica.html",
-      "pbf": "https://download.geofabrik.de/antarctica-latest.osm.pbf",
-      "poly": "https://download.geofabrik.de/antarctica.poly",
-      "replication": "https://download.geofabrik.de/antarctica-updates"
+      "page": "https://download.geofabrik.de/antarctica/",
+      "pbf": "https://download.geofabrik.de/antarctica/antarctica-latest.osm.pbf",
+      "poly": "https://download.geofabrik.de/antarctica/antarctica.poly",
+      "replication": "https://download.geofabrik.de/antarctica/updates"
     },
     "replication": {
       "available": true,
@@ -33,10 +33,10 @@
     "sizeBytes": 1288490189,
     "sizeCheckedAt": "2026-11-06T16:00:00.000Z",
     "urls": {
-      "page": "https://download.geofabrik.de/north-america/canada/british-columbia.html",
-      "pbf": "https://download.geofabrik.de/north-america/canada/british-columbia-latest.osm.pbf",
-      "poly": "https://download.geofabrik.de/north-america/canada/british-columbia.poly",
-      "replication": "https://download.geofabrik.de/north-america/canada/british-columbia-updates"
+      "page": "https://download.geofabrik.de/north-america/canada/british-columbia/",
+      "pbf": "https://download.geofabrik.de/north-america/canada/british-columbia/british-columbia-latest.osm.pbf",
+      "poly": "https://download.geofabrik.de/north-america/canada/british-columbia/british-columbia.poly",
+      "replication": "https://download.geofabrik.de/north-america/canada/british-columbia/updates"
     },
     "replication": {
       "available": true,
@@ -58,10 +58,10 @@
     "sizeBytes": null,
     "sizeCheckedAt": null,
     "urls": {
-      "page": "https://download.geofabrik.de/north-america/canada.html",
-      "pbf": "https://download.geofabrik.de/north-america/canada-latest.osm.pbf",
-      "poly": "https://download.geofabrik.de/north-america/canada.poly",
-      "replication": "https://download.geofabrik.de/north-america/canada-updates"
+      "page": "https://download.geofabrik.de/north-america/canada/",
+      "pbf": "https://download.geofabrik.de/north-america/canada/canada-latest.osm.pbf",
+      "poly": "https://download.geofabrik.de/north-america/canada/canada.poly",
+      "replication": "https://download.geofabrik.de/north-america/canada/updates"
     },
     "replication": {
       "available": true,
@@ -80,13 +80,13 @@
     "id": "europe",
     "name": "Europe",
     "parentKey": null,
-    "sizeBytes": 35433480192,
+    "sizeBytes": 35648228557,
     "sizeCheckedAt": "2026-11-06T16:00:00.000Z",
     "urls": {
-      "page": "https://download.geofabrik.de/europe.html",
-      "pbf": "https://download.geofabrik.de/europe-latest.osm.pbf",
-      "poly": "https://download.geofabrik.de/europe.poly",
-      "replication": "https://download.geofabrik.de/europe-updates"
+      "page": "https://download.geofabrik.de/europe/",
+      "pbf": "https://download.geofabrik.de/europe/europe-latest.osm.pbf",
+      "poly": "https://download.geofabrik.de/europe/europe.poly",
+      "replication": "https://download.geofabrik.de/europe/updates"
     },
     "replication": {
       "available": true,
@@ -104,14 +104,14 @@
     "provider": "geofabrik",
     "id": "kaliningrad",
     "name": "Kaliningrad",
-    "parentKey": "geofabrik:russia",
+    "parentKey": "geofabrik:northwestern-fed-district",
     "sizeBytes": null,
     "sizeCheckedAt": null,
     "urls": {
-      "page": "https://download.geofabrik.de/russia/kaliningrad.html",
-      "pbf": "https://download.geofabrik.de/russia/kaliningrad-latest.osm.pbf",
-      "poly": "https://download.geofabrik.de/russia/kaliningrad.poly",
-      "replication": "https://download.geofabrik.de/russia/kaliningrad-updates"
+      "page": "https://download.geofabrik.de/russia/kaliningrad/",
+      "pbf": "https://download.geofabrik.de/russia/kaliningrad/kaliningrad-latest.osm.pbf",
+      "poly": "https://download.geofabrik.de/russia/kaliningrad/kaliningrad.poly",
+      "replication": "https://download.geofabrik.de/russia/kaliningrad/updates"
     },
     "replication": {
       "available": true,
@@ -120,7 +120,7 @@
       ],
       "status": "expected"
     },
-    "depth": 2,
+    "depth": 3,
     "isLeaf": true,
     "isBundle": false
   },
@@ -133,10 +133,10 @@
     "sizeBytes": null,
     "sizeCheckedAt": null,
     "urls": {
-      "page": "https://download.geofabrik.de/europe/monaco.html",
-      "pbf": "https://download.geofabrik.de/europe/monaco-latest.osm.pbf",
-      "poly": "https://download.geofabrik.de/europe/monaco.poly",
-      "replication": "https://download.geofabrik.de/europe/monaco-updates"
+      "page": "https://download.geofabrik.de/europe/monaco/",
+      "pbf": "https://download.geofabrik.de/europe/monaco/monaco-latest.osm.pbf",
+      "poly": "https://download.geofabrik.de/europe/monaco/monaco.poly",
+      "replication": "https://download.geofabrik.de/europe/monaco/updates"
     },
     "replication": {
       "available": true,
@@ -158,10 +158,10 @@
     "sizeBytes": 19542101197,
     "sizeCheckedAt": "2026-11-06T16:00:00.000Z",
     "urls": {
-      "page": "https://download.geofabrik.de/north-america.html",
-      "pbf": "https://download.geofabrik.de/north-america-latest.osm.pbf",
-      "poly": "https://download.geofabrik.de/north-america.poly",
-      "replication": "https://download.geofabrik.de/north-america-updates"
+      "page": "https://download.geofabrik.de/north-america/",
+      "pbf": "https://download.geofabrik.de/north-america/north-america-latest.osm.pbf",
+      "poly": "https://download.geofabrik.de/north-america/north-america.poly",
+      "replication": "https://download.geofabrik.de/north-america/updates"
     },
     "replication": {
       "available": true,
@@ -175,6 +175,31 @@
     "isBundle": false
   },
   {
+    "key": "geofabrik:northwestern-fed-district",
+    "provider": "geofabrik",
+    "id": "northwestern-fed-district",
+    "name": "Northwestern Federal District",
+    "parentKey": "geofabrik:russia",
+    "sizeBytes": null,
+    "sizeCheckedAt": null,
+    "urls": {
+      "page": "https://download.geofabrik.de/russia/northwestern-fed-district/",
+      "pbf": "https://download.geofabrik.de/russia/northwestern-fed-district/northwestern-fed-district-latest.osm.pbf",
+      "poly": "https://download.geofabrik.de/russia/northwestern-fed-district/northwestern-fed-district.poly",
+      "replication": "https://download.geofabrik.de/russia/northwestern-fed-district/updates"
+    },
+    "replication": {
+      "available": true,
+      "intervals": [
+        "day"
+      ],
+      "status": "expected"
+    },
+    "depth": 2,
+    "isLeaf": false,
+    "isBundle": false
+  },
+  {
     "key": "geofabrik:nunavut",
     "provider": "geofabrik",
     "id": "nunavut",
@@ -183,10 +208,10 @@
     "sizeBytes": 1503238554,
     "sizeCheckedAt": "2026-11-06T16:00:00.000Z",
     "urls": {
-      "page": "https://download.geofabrik.de/north-america/canada/nunavut.html",
-      "pbf": "https://download.geofabrik.de/north-america/canada/nunavut-latest.osm.pbf",
-      "poly": "https://download.geofabrik.de/north-america/canada/nunavut.poly",
-      "replication": "https://download.geofabrik.de/north-america/canada/nunavut-updates"
+      "page": "https://download.geofabrik.de/north-america/canada/nunavut/",
+      "pbf": "https://download.geofabrik.de/north-america/canada/nunavut/nunavut-latest.osm.pbf",
+      "poly": "https://download.geofabrik.de/north-america/canada/nunavut/nunavut.poly",
+      "replication": "https://download.geofabrik.de/north-america/canada/nunavut/updates"
     },
     "replication": {
       "available": true,
@@ -208,10 +233,10 @@
     "sizeBytes": 1181116006,
     "sizeCheckedAt": "2026-11-06T16:00:00.000Z",
     "urls": {
-      "page": "https://download.geofabrik.de/north-america/canada/quebec.html",
-      "pbf": "https://download.geofabrik.de/north-america/canada/quebec-latest.osm.pbf",
-      "poly": "https://download.geofabrik.de/north-america/canada/quebec.poly",
-      "replication": "https://download.geofabrik.de/north-america/canada/quebec-updates"
+      "page": "https://download.geofabrik.de/north-america/canada/quebec/",
+      "pbf": "https://download.geofabrik.de/north-america/canada/quebec/quebec-latest.osm.pbf",
+      "poly": "https://download.geofabrik.de/north-america/canada/quebec/quebec.poly",
+      "replication": "https://download.geofabrik.de/north-america/canada/quebec/updates"
     },
     "replication": {
       "available": true,
@@ -233,10 +258,10 @@
     "sizeBytes": null,
     "sizeCheckedAt": null,
     "urls": {
-      "page": "https://download.geofabrik.de/russia.html",
-      "pbf": "https://download.geofabrik.de/russia-latest.osm.pbf",
-      "poly": "https://download.geofabrik.de/russia.poly",
-      "replication": "https://download.geofabrik.de/russia-updates"
+      "page": "https://download.geofabrik.de/russia/",
+      "pbf": "https://download.geofabrik.de/russia/russia-latest.osm.pbf",
+      "poly": "https://download.geofabrik.de/russia/russia.poly",
+      "replication": "https://download.geofabrik.de/russia/updates"
     },
     "replication": {
       "available": true,
