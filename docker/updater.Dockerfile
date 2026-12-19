@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Base image pinned by digest; the tag is kept beside it for reading.
-ARG NODE_IMAGE=node:22.23.5-alpine@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694
+ARG NODE_IMAGE=node:22.24.0-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400
 
 FROM ${NODE_IMAGE} AS deps
 WORKDIR /app
@@ -21,11 +21,11 @@ RUN npm run check && npm run test:coverage && touch /tested
 # (and the SHA-256 GitHub records for the asset). The build fails on a mismatch.
 FROM ${NODE_IMAGE} AS supercronic
 ARG TARGETARCH
-ARG SUPERCRONIC_VERSION=v0.2.50
+ARG SUPERCRONIC_VERSION=v0.2.52
 RUN set -eu; \
     case "$TARGETARCH" in \
-      amd64) sha1=0795da10bf6303e9680a2c2bd8dd6b9aa33ebda2; sha256=d2d7c97fbfefc763d5bbcbbb3f8d61f9dd3410ce5d05a737c414994b80b8cdd0 ;; \
-      arm64) sha1=e0023a0346354a153a4a2708c657308890823d14; sha256=a1c0af9872e8de89a1ce5c1b596e26c42917d5a2cf914d98faee2e28156899e2 ;; \
+      amd64) sha1=ceb24d8f00dd413eae87e7ff0b3b10d065acbf98; sha256=e618162b8c48b42027460defcfebf68349011c99c65e263a9965623a035be48f ;; \
+      arm64) sha1=142ec4bf0bbea1aef833ff03a2e720734d3e6d3f; sha256=24b5a952bd025cb4d49f900b9c68e3d7c525e155296b08457cb9bc6514be2a1d ;; \
       *) echo "No supercronic checksum for $TARGETARCH" >&2; exit 1 ;; \
     esac; \
     wget -q -O /supercronic "https://github.com/aptible/supercronic/releases/download/${SUPERCRONIC_VERSION}/supercronic-linux-${TARGETARCH}"; \
